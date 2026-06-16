@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vincent van Gogh - Virtual Universe</title>
+    
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #02040a; 
+            font-family: 'Pretendard', sans-serif;
+            color: #ffffff;
+        }
+
+        #vr-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 20%, rgba(2, 4, 10, 0.8) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .interface-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 45px 60px;
+        }
+
+        .header-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            pointer-events: auto;
+        }
+
+        .back-btn {
+            color: rgba(255, 255, 255, 0.4);
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            transition: color 0.3s, transform 0.3s;
+        }
+
+        .back-btn:hover {
+            color: #facc15;
+            transform: translateX(-3px);
+        }
+
+        .project-tag {
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* [MODIFIED] 투명도 40% 수치 조정 및 가독성 밸런스 매칭 */
+        .info-bottom-zone {
+            max-width: 540px;
+            pointer-events: auto;
+            border: none; 
+            
+            /* [FIXED] 알파 값을 0.4로 명시하여 정확히 40%의 투명도를 부여 */
+            background: rgba(2, 4, 10, 0.4);
+            
+            /* 40%의 명도 대비와 가장 잘 어울리도록 블러 강도를 30px로 최적화 */
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            
+            padding: 40px;
+            border-radius: 0px;
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .info-bottom-zone:hover {
+            /* 마우스 호버 시 살짝 더 묵직하게 배경이 잡히도록 50% 투명도로 연동 */
+            background: rgba(2, 4, 10, 0.5);
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.5), 0 0 50px rgba(250, 204, 21, 0.05);
+        }
+
+        .info-bottom-zone .meta-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+            color: #8a99ad;
+            margin-bottom: 12px;
+        }
+
+        .info-bottom-zone h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.3;
+            color: #ffffff;
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .info-bottom-zone h1 span {
+            color: #facc15;
+            text-shadow: 0 0 25px rgba(250, 204, 21, 0.3);
+        }
+
+        .info-bottom-zone p {
+            font-size: 1rem;
+            line-height: 1.8;
+            color: #cbd5e1;
+            word-break: keep-all;
+            margin-bottom: 20px;
+        }
+
+        .interaction-hint {
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            color: rgba(250, 204, 21, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .interaction-hint::before {
+            content: "";
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            background-color: #facc15;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            70% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 6px rgba(250, 204, 21, 0); }
+            100% { transform: scale(0.95); opacity: 0.5; box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="vr-canvas"></div>
+    <div class="vignette"></div>
+
+    <div class="interface-wrapper">
+        <div class="header-nav">
+            <a href="#" class="back-btn">← Select a message</a>
+            <div class="project-tag">INTERACTIVE VR ARTWORLD</div>
+        </div>
+
+        <div class="info-bottom-zone">
+            <div class="meta-text">Arles, September 1888</div>
+            <h1>아를의 밤, <span>빛의 소용돌이</span></h1>
+            <p>
+                외부 이미지 필터 없이, 고흐가 바라본 밤의 색채를 3D 입체 가상 가이드라인으로 재구축한 가상 현실 공간입니다. 거대한 코발트 블루의 밤하늘과 테라스를 밝히는 황금빛 가스등의 입자를 손끝으로 드래그하며 탐색해 보세요.
+            </p>
+            <div class="interaction-hint">마우스를 클릭한 채 드래그하여 주변을 둘러보세요</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer;
+        let starsGeometry, starMaterial, starParticles;
+        let cafeGeometry, cafeMaterial, cafeParticles;
+        
+        let isUserInteracting = false;
+        let onPointerDownPointerX = 0, onPointerDownPointerY = 0;
+        let onPointerDownLon = 0, onPointerDownLat = 0;
+        let lon = 0, lat = 0; 
+        let phi = 0, theta = 0;
+
+        let targetTarget = new THREE.Vector3();
+
+        init();
+        animate();
+
+        function init() {
+            const container = document.getElementById('vr-canvas');
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2('#02040a', 0.0015);
+
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 1500);
+
+            // 1. 코발트 블루 밤하늘 입자
+            const starCount = 4000;
+            starsGeometry = new THREE.BufferGeometry();
+            const starPositions = new Float32Array(starCount * 3);
+            const starColors = new Float32Array(starCount * 3);
+
+            for (let i = 0; i < starCount * 3; i += 3) {
+                const u = Math.random();
+                const v = Math.random();
+                const theta = u * 2.0 * Math.PI;
+                const phi = Math.acos(2.0 * v - 1.0);
+                const r = 400 + Math.random() * 200;
+
+                starPositions[i] = r * Math.sin(phi) * Math.cos(theta);
+                starPositions[i + 1] = r * Math.cos(phi);
+                starPositions[i + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                starColors[i] = 0.05 + Math.random() * 0.1;   
+                starColors[i + 1] = 0.2 + Math.random() * 0.3; 
+                starColors[i + 2] = 0.6 + Math.random() * 0.4; 
+            }
+
+            starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+            starsGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
+
+            starMaterial = new THREE.PointsMaterial({
+                size: 2.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.85,
+                blending: THREE.AdditiveBlending
+            });
+
+            starParticles = new THREE.Points(starsGeometry, starMaterial);
+            scene.add(starParticles);
+
+            // 2. 황금빛 가스등 입자
+            const cafeCount = 2500;
+            cafeGeometry = new THREE.BufferGeometry();
+            const cafePositions = new Float32Array(cafeCount * 3);
+            const cafeColors = new Float32Array(cafeCount * 3);
+
+            for (let i = 0; i < cafeCount * 3; i += 3) {
+                const angle = (i / cafeCount) * Math.PI * 8;
+                const radius = 50 + Math.random() * 180;
+
+                cafePositions[i] = Math.cos(angle) * radius + 150;
+                cafePositions[i + 1] = (Math.random() - 0.7) * 150 - 50; 
+                cafePositions[i + 2] = Math.sin(angle) * radius - 150;
+
+                if (Math.random() > 0.3) {
+                    cafeColors[i] = 0.9 + Math.random() * 0.1;   
+                    cafeColors[i + 1] = 0.7 + Math.random() * 0.2; 
+                    cafeColors[i + 2] = 0.1 + Math.random() * 0.2; 
+                } else {
+                    cafeColors[i] = 0.6 + Math.random() * 0.2;
+                    cafeColors[i + 1] = 0.3 + Math.random() * 0.2;
+                    cafeColors[i + 2] = 0.7 + Math.random() * 0.3;
+                }
+            }
+
+            cafeGeometry.setAttribute('position', new THREE.BufferAttribute(cafePositions, 3));
+            cafeGeometry.setAttribute('color', new THREE.BufferAttribute(cafeColors, 3));
+
+            cafeMaterial = new THREE.PointsMaterial({
+                size: 3.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.9,
+                blending: THREE.AdditiveBlending
+            });
+
+            cafeParticles = new THREE.Points(cafeGeometry, cafeMaterial);
+            scene.add(cafeParticles);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            container.style.cursor = 'grab';
+            
+            document.addEventListener('pointerdown', onPointerDown);
+            document.addEventListener('pointermove', onPointerMove);
+            document.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onPointerDown(event) {
+            if (event.target.closest('.interface-wrapper')) return; 
+            document.getElementById('vr-canvas').style.cursor = 'grabbing';
+            isUserInteracting = true;
+
+            onPointerDownPointerX = event.clientX;
+            onPointerDownPointerY = event.clientY;
+            onPointerDownLon = lon;
+            onPointerDownLat = lat;
+        }
+
+        function onPointerMove(event) {
+            if (isUserInteracting === true) {
+                lon = (onPointerDownPointerX - event.clientX) * 0.14 + onPointerDownLon;
+                lat = (event.clientY - onPointerDownPointerY) * 0.14 + onPointerDownLat;
+            }
+        }
+
+        function onPointerUp() {
+            document.getElementById('vr-canvas').style.cursor = 'grab';
+            isUserInteracting = false;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            update();
+        }
+
+        function update() {
+            const time = Date.now() * 0.0003;
+            starParticles.rotation.y = time * 0.05;
+            cafeParticles.rotation.y = -time * 0.08;
+
+            lat = Math.max(-85, Math.min(85, lat));
+            phi = THREE.MathUtils.degToRad(90 - lat);
+            theta = THREE.MathUtils.degToRad(lon);
+
+            targetTarget.x = 500 * Math.sin(phi) * Math.sin(theta);
+            targetTarget.y = 500 * Math.cos(phi);
+            targetTarget.z = 500 * Math.sin(phi) * Math.cos(theta);
+
+            camera.lookAt(targetTarget);
+            renderer.render(scene, camera);
+        }
+    </script>
+</body>
+</html>

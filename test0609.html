@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Starry Correspondence - 별이 빛나는 서신</title>
+    
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712; /* 깊은 밤하늘색 */
+            color: #f3f4f6;
+        }
+
+        /* 3D 맵이 그려질 캔버스 배경 */
+        #webgl-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 거물 디자이너의 조언: 직관적이고 미니멀한 인터페이스 레이어 */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none; /* 3D 조작을 방해하지 않도록 마우스 이벤트 통과 */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 40px;
+        }
+
+        /* 모든 클릭 가능한 UI 요소는 다시 마우스 이벤트를 활성화 */
+        .interactive-ui {
+            pointer-events: auto;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #fef08a; /* 고흐의 크롬 옐로우 포인트 */
+            text-shadow: 0 0 10px rgba(254, 240, 138, 0.3);
+        }
+
+        header p {
+            font-size: 0.9rem;
+            color: #9ca3af;
+            margin-top: 5px;
+        }
+
+        /* 오른쪽 고정 네비게이션 메인 메뉴 */
+        nav {
+            position: absolute;
+            right: 40px;
+            top: 40px;
+        }
+
+        nav ul {
+            list-style: none;
+        }
+
+        nav li {
+            margin-bottom: 15px;
+            text-align: right;
+        }
+
+        nav a {
+            color: #9ca3af;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        nav a:hover, nav a.active {
+            color: #fef08a;
+            padding-right: 10px;
+            text-shadow: 0 0 8px rgba(254, 240, 138, 0.5);
+        }
+
+        /* 중앙 안내 문구 */
+        .center-guide {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            opacity: 0.8;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 0.9; }
+            100% { opacity: 0.4; }
+        }
+
+        /* 하단 편지 및 작품 정보 패널 */
+        #info-panel {
+            background: rgba(3, 7, 18, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 500px;
+            transform: translateY(0);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+
+        #info-panel h2 {
+            color: #fef08a;
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+
+        #info-panel h3 {
+            font-size: 0.9rem;
+            color: #60a5fa; /* 코발트 블루 포인트 */
+            margin-bottom: 15px;
+        }
+
+        #info-panel p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: #d1d5db;
+        }
+
+        /* 마우스 커서 따라다니는 빛 효과 */
+        #custom-cursor {
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(254,240,138,0.08) 0%, rgba(0,0,0,0) 70%);
+            position: absolute;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="webgl-container"></div>
+    
+    <div id="custom-cursor"></div>
+
+    <div id="ui-layer">
+        <header>
+            <h1>The Starry Correspondence</h1>
+            <p>빈센트와 테오, 편지로 이은 밤하늘의 기억</p>
+        </header>
+
+        <nav class="interactive-ui">
+            <ul>
+                <li><a href="#" class="active" onclick="switchView('map')">3D 기억의 성좌 (MAP)</a></li>
+                <li><a href="#" onclick="switchView('sunflower')">1. 해바라기</a></li>
+                <li><a href="#" onclick="switchView('cafe')">2. 밤의 카페 테라스</a></li>
+                <li><a href="#" onclick="switchView('starry')">3. 별이 빛나는 밤에</a></li>
+            </ul>
+        </nav>
+
+        <div class="center-guide">
+            <p style="font-size: 0.85rem; letter-spacing: 1px; color: #6b7280;">화면을 드래그하여 3D 우주를 탐색하고 행성을 클릭하세요</p>
+        </div>
+
+        <div id="info-panel" class="interactive-ui">
+            <h2 id="panel-title">기억의 성좌 탐색 중</h2>
+            <h3 id="panel-sub">테오에게 보낸 편지 속에서 피어난 세 개의 마스터피스</h3>
+            <p id="panel-text">행성(작품)을 클릭하면 고흐가 그 그림을 그릴 당시 동생 테오와 주고받았던 애절하고 격정적인 편지 구절과 작품의 인터랙션이 활성화됩니다.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. 기본 3D 무대 설정 (Three.js 세팅) ---
+        const container = document.getElementById('webgl-container');
+        const scene = new THREE.Scene();
+        // 우주 깊이감을 위해 배경에 미세한 안개(Fog) 효과 추가
+        scene.fog = new THREE.FogExp2(0x030712, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 5, 25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        container.appendChild(renderer.domElement);
+
+        // 마우스로 3D 화면을 돌려볼 수 있게 만드는 조작 장치
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true; // 부드러운 감속 효과
+        controls.dampingFactor = 0.05;
+        controls.maxDistance = 40;
+        controls.minDistance = 10;
+
+        // 조명 설치 (우주 공간에 은은한 빛과 포인트 조명 배정)
+        const ambientLight = new THREE.AmbientLight(0x333333);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(10, 20, 10);
+        scene.add(dirLight);
+
+        // --- 2. 우주 속 은하수(별가루) 입자 생성 ---
+        const starsGeometry = new THREE.BufferGeometry();
+        const starsCount = 1500;
+        const starPositions = new Float32Array(starsCount * 3);
+
+        for(let i=0; i<starsCount*3; i++) {
+            starPositions[i] = (Math.random() - 0.5) * 100;
+        }
+        starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        const starsMaterial = new THREE.PointsMaterial({color: 0xffffff, size: 0.1, transparent: true, opacity: 0.6});
+        const starField = new THREE.Points(starsGeometry, starsMaterial);
+        scene.add(starField);
+
+
+        // --- 3. 데이터 구조 정의 (작품과 편지의 연결) ---
+        const masterpieces = {
+            sunflower: {
+                title: "해바라기 (Sunflowers)",
+                sub: "1888년 아를에서, 테오에게 보낸 편지 중",
+                text: "“나는 지금 노란색 캔버스에 온 정신을 쏟고 있단다. 이 그림들은 멀리서 보아도 강렬한 빛을 뿜어내야 해. 해바라기는 어쩌면 내 감사와 열정의 상징일지도 모르겠구나. 뜨거운 태양 아래 온몸을 불태우는 꽃처럼 나도 내 영혼을 이 캔버스에 쏟아붓고 있다.”",
+                color: 0xfacc15, // 황금빛 노란색
+                position: new THREE.Vector3(-8, 2, 0),
+                mesh: null
+            },
+            cafe: {
+                title: "밤의 카페 테라스 (Café Terrace at Night)",
+                sub: "1888년 9월, 테오에게 보낸 편지 중",
+                text: "“푸른 밤, 카페 테라스의 가스등이 켜지면 그곳은 마치 거대한 별들이 내려앉은 것처럼 반짝인단다. 검은색을 전혀 쓰지 않고 밤을 표현하는 것, 오직 아름다운 푸른색과 보라색, 그리고 가스등의 노란빛만으로 밤의 대기를 그리는 일은 나를 황홀하게 만들어.”",
+                color: 0x3b82f6, // 코발트 블루
+                position: new THREE.Vector3(0, -2, 5),
+                mesh: null
+            },
+            starry: {
+                title: "별이 빛나는 밤에 (The Starry Night)",
+                sub: "1889년 생레미 요양원에서, 테오에게 보낸 편지 중",
+                text: "“오늘 아침 창문을 통해 해가 뜨기 전 아주 오랫동안 밤하늘을 바라보았다네. 샛별 외에는 아무것도 없었지. 테오야, 왜 밤하늘의 저 빛나는 별 전치들에는 우리가 갈 수 없는 걸까? 어쩌면 타라스크나 루앙에 가기 위해 기차를 타듯, 우리는 별에 가기 위해 죽음을 맞이하는 걸지도 모른다.”",
+                color: 0x1d4ed8, // 짙은 새벽 밤하늘색
+                position: new THREE.Vector3(8, 4, -2),
+                mesh: null
+            }
+        };
+
+        // --- 4. 3D 공간에 작품을 상징하는 오브젝트(행성) 배치 ---
+        const group = new THREE.Group();
+        scene.add(group);
+
+        // 각 작품 오브젝트를 생성하고 우주 공간에 배치하는 반복문
+        Object.keys(masterpieces).forEach(key => {
+            const data = masterpieces[key];
+            
+            // 고흐 특유의 거친 질감을 시각화하기 위해 입체 각이 살아있는 구체(Icosahedron) 사용
+            const geometry = new THREE.IcosahedronGeometry(2, 1);
+            const material = new THREE.MeshStandardMaterial({
+                color: data.color,
+                wireframe: false,
+                flatShading: true, // 각진 단면이 보이도록 설정해 거친 붓터치 느낌 유도
+                roughness: 0.6,
+                metalness: 0.2
+            });
+            
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.copy(data.position);
+            mesh.userData = { id: key }; // 클릭 이벤트 판별용 데이터 심기
+            
+            data.mesh = mesh;
+            group.add(mesh);
+
+            // 행성 주변을 감싸는 '빛의 고리(오라)' 추가
+            const auraGeo = new THREE.RingGeometry(2.3, 2.5, 32);
+            const auraMat = new THREE.MeshBasicMaterial({ color: data.color, side: THREE.DoubleSide, transparent: true, opacity: 0.4 });
+            const aura = new THREE.Mesh(auraGeo, auraMat);
+            aura.rotation.x = Math.PI / 2;
+            mesh.add(aura);
+        });
+
+        // --- 5. 마우스 인터랙션: 호버 효과 및 클릭 감지 (Raycaster) ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const cursor = document.getElementById('custom-cursor');
+
+        window.addEventListener('mousemove', (e) => {
+            // UI적인 커서 불빛 움직임
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+
+            // Three.js 3D 공간 좌표로 마우스 위치 변환
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // 화면 클릭 시 어떤 오브젝트를 클릭했는지 판단
+        window.addEventListener('click', () => {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(group.children);
+
+            if(intersects.length > 0) {
+                const clickedId = intersects[0].object.userData.id;
+                switchView(clickedId);
+            }
+        });
+
+        // --- 6. 뷰 전환 함수 (메뉴 클릭이나 행성 클릭 시 실행) ---
+        function switchView(id) {
+            // 네비게이션 활성화 스타일 변경
+            const links = document.querySelectorAll('nav a');
+            links.forEach(link => link.classList.remove('active'));
+            
+            const panel = document.getElementById('info-panel');
+
+            if(id === 'map') {
+                document.querySelector('nav a[onclick="switchView(\'map\')"]').classList.add('active');
+                // 기본 카메라 위치로 복귀 (우주 전체 보기)
+                animateCamera(0, 5, 25);
+                
+                document.getElementById('panel-title').innerText = "기억의 성좌 탐색 중";
+                document.getElementById('panel-sub').innerText = "테오에게 보낸 편지 속에서 피어난 세 개의 마스터피스";
+                document.getElementById('panel-text').innerText = "행성(작품)을 클릭하면 고흐가 그 그림을 그릴 당시 동생 테오와 주고받았던 애절하고 격정적인 편지 구절과 작품의 인터랙션이 활성화됩니다.";
+            } else {
+                const data = masterpieces[id];
+                const targetLink = document.querySelector(`nav a[onclick="switchView('${id}')"]`);
+                if(targetLink) targetLink.classList.add('active');
+
+                // 카메라를 해당 오브젝트 앞으로 부드럽게 이동 (줌인 효과)
+                animateCamera(data.position.x, data.position.y, data.position.z + 7);
+
+                // 하단 패널에 고흐의 편지 텍스트와 정보 주입 (UI 업데이트)
+                document.getElementById('panel-title').innerText = data.title;
+                document.getElementById('panel-sub').innerText = data.sub;
+                document.getElementById('panel-text').innerText = data.text;
+            }
+        }
+
+        // 카메라를 부드럽게 이동시키는 간단한 애니메이션 함수
+        function animateCamera(toX, toY, toZ) {
+            // 이 가벼운 로직은 트윈 라이브러리 없이 실시간 프레임 보간(Lerp) 방식으로 루프 내에서 처리됩니다.
+            targetCamPos.set(toX, toY, toZ);
+        }
+
+        const targetCamPos = new THREE.Vector3(0, 5, 25);
+
+        // --- 7. 매 순간 화면을 다시 그리는 루프 함수 (실시간 마우스 반응 연출) ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Controls 업데이트
+            controls.update();
+
+            // 카메라 위치를 목적지 좌표로 부드럽게 이동시킴 (Lerp 인터랙션)
+            camera.position.lerp(targetCamPos, 0.05);
+
+            // 거물 디자이너의 특색 있는 인터랙션: 마우스 위치에 따라 3D 공간 전체가 미세하게 기울어짐
+            // 사용자가 마우스를 움직이면 우주 전체가 시선에 반응하는 효과를 줍니다.
+            group.rotation.y = THREE.MathUtils.lerp(group.rotation.y, mouse.x * 0.3, 0.05);
+            group.rotation.x = THREE.MathUtils.lerp(group.rotation.x, -mouse.y * 0.3, 0.05);
+
+            // 각 행성(작품)들도 스스로 조금씩 회전하며 살아있는 느낌을 줌
+            group.children.forEach(mesh => {
+                mesh.rotation.y += 0.005;
+                mesh.rotation.x += 0.002;
+            });
+
+            // 별가루들도 미세하게 움직여 밤하늘의 일렁임을 표현
+            starField.rotation.y += 0.0003;
+
+            renderer.render(scene, camera);
+        }
+
+        // 애니메이션 시작
+        animate();
+
+        // 브라우저 창 크기가 바뀔 때 그래픽이 깨지지 않도록 대응
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

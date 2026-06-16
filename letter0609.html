@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Starry Correspondence - Café Terrace at Night</title>
+    
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712; /* 기존의 깊이감 있는 묵직한 블랙 톤 */
+            font-family: 'Pretendard', sans-serif;
+            color: #f3f4f6;
+        }
+
+        /* 실시간 잉크 번짐과 가스등 불빛이 공존하는 백그라운드 캔버스 */
+        #ink-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 전체 화면 분할 조율 */
+        .page-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            padding: 0 80px;
+            z-index: 10;
+        }
+
+        /* 왼쪽: 고흐의 정갈한 서신 및 아카이브 정보 영역 */
+        .info-side {
+            flex: 1.1;
+            max-width: 550px;
+            height: 80%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            z-index: 20;
+            padding-right: 40px;
+        }
+
+        .info-side .artwork-tag {
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            color: #60a5fa; /* 아를의 코발트 블루 포인트 */
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .info-side .date {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.25rem;
+            color: #9ca3af;
+            margin-bottom: 15px;
+        }
+
+        .info-side h1 {
+            font-size: 2.4rem;
+            font-weight: 700;
+            line-height: 1.35;
+            color: #ffffff;
+            margin-bottom: 35px;
+            letter-spacing: -0.5px;
+        }
+
+        .info-side h1 span {
+            color: #facc15; /* 가스등의 황금빛 노란색 */
+        }
+
+        /* 서신 본문 스크롤 및 정갈한 레이아웃 */
+        .letter-scroll-zone {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 20px;
+        }
+
+        .letter-scroll-zone::-webkit-scrollbar {
+            width: 3px;
+        }
+        .letter-scroll-zone::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 2px;
+        }
+
+        .letter-paragraph {
+            font-size: 1.05rem;
+            line-height: 1.9;
+            color: #9ca3af;
+            margin-bottom: 25px;
+            letter-spacing: 0.2px;
+            word-break: keep-all;
+        }
+
+        /* 텍스트 박스 형태의 정갈한 클라이맥스 스타일링 */
+        .emotional-climax {
+            color: #d1d5db;
+            font-weight: 500;
+            border-left: 2px solid rgba(255, 255, 255, 0.1);
+            padding-left: 18px;
+            margin: 30px 0;
+            cursor: default;
+            transition: all 0.4s ease;
+        }
+
+        .emotional-climax:hover {
+            color: #facc15;
+            border-left-color: #facc15;
+            text-shadow: 0 0 15px rgba(250, 204, 21, 0.25);
+        }
+
+        .emotional-climax[data-emotion="blue"]:hover {
+            color: #60a5fa;
+            border-left-color: #60a5fa;
+            text-shadow: 0 0 15px rgba(96, 165, 250, 0.25);
+        }
+
+        /* 오른쪽: 3D 패럴랙스 명화 아트워크 스페이스 */
+        .artworks-side {
+            flex: 1.3;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            perspective: 1200px; /* 깊이감 인지 가중치 업그레이드 */
+        }
+
+        /* 명화 레이어들을 감싸는 메인 프레임 */
+        .parallax-viewport {
+            position: relative;
+            width: 440px;
+            height: 580px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 0px; /* 고흐의 클래식한 캔버스 느낌을 위해 직각 처리 */
+            overflow: hidden;
+            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.8);
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease;
+        }
+
+        /* 분리된 명화 깊이 레이어 공통 스타일 */
+        .art-layer {
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* 레이어 1: 원경 밤하늘 */
+        .layer-bg {
+            background: linear-gradient(135deg, #050b14 0%, #0a1424 100%);
+            z-index: 1;
+        }
+
+        /* 레이어 2: 맑은 밤하늘을 수놓은 고흐의 노란 별무리 */
+        .layer-stars {
+            z-index: 2;
+            background-image: radial-gradient(circle at 25% 15%, #fef08a 2.5px, transparent 5px),
+                              radial-gradient(circle at 75% 35%, #fef08a 3.5px, transparent 7px),
+                              radial-gradient(circle at 45% 25%, #fef08a 2px, transparent 5px);
+            opacity: 0.5;
+        }
+
+        /* 레이어 3: 중경 (노란 가스등 불빛이 소용돌이치며 퍼지는 카페 분위기) */
+        .layer-mid-cafe {
+            z-index: 3;
+            background: radial-gradient(circle at 65% 45%, rgba(250, 204, 21, 0.25) 0%, transparent 65%);
+            border: 1px dashed rgba(250, 204, 21, 0.15);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .layer-mid-cafe::after {
+            content: "CAFÉ TERRACE LIGHT";
+            font-size: 0.7rem;
+            letter-spacing: 5px;
+            color: rgba(250, 204, 21, 0.5);
+            border: 1px solid rgba(250, 204, 21, 0.2);
+            padding: 6px 14px;
+            background: rgba(3, 7, 18, 0.7);
+        }
+
+        /* 레이어 4: 근경 (가장 역동적으로 움직이는 보도블록 필터) */
+        .layer-fg-floor {
+            z-index: 4;
+            background: linear-gradient(to top, rgba(250, 204, 21, 0.08) 0%, transparent 60%);
+        }
+
+        /* 마우스 움직임을 부드럽게 추적하는 빛무리 오브젝트 */
+        #light-glare {
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(254, 240, 138, 0.12) 0%, rgba(250, 204, 21, 0.02) 40%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 5;
+            transform: translate(-50%, -50%);
+            mix-blend-mode: screen;
+        }
+
+        /* 상단 고정 네비게이션 라인 */
+        .nav-header {
+            position: absolute;
+            top: 40px;
+            left: 80px;
+            right: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+        }
+
+        /* [MODIFIED] 요구사항 반영: Select a message 문구 수정 */
+        .nav-header a {
+            color: #52525b;
+            text-decoration: none;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            transition: color 0.3s;
+        }
+
+        .nav-header a:hover {
+            color: #ffffff;
+        }
+
+        .nav-header .archive-no {
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            color: #3f3f46;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="ink-canvas"></canvas>
+
+    <div class="nav-header">
+        <a href="#">← Select a message</a>
+        <div class="archive-no">LETTER NO. 537</div>
+    </div>
+
+    <div class="page-wrapper">
+        
+        <div class="info-side">
+            <div class="artwork-tag">Masterpiece 02</div>
+            <div class="date">Arles, September 1888</div>
+            <h1>푸른 밤을 밝히는<br>어느 카페의 <span>노란 불빛</span></h1>
+            
+            <div class="letter-scroll-zone">
+                <p class="letter-paragraph">
+                    사랑하는 테오야, 아를의 밤은 낮만큼이나 활기차고 아름답구나. 최근에 나는 포룸 광장에 있는 어느 카페의 야외 테라스를 그리는 일에 완전히 몰두하고 있단다. 그곳은 밤이 되면 사람들의 나지막한 속삭임과 가스등의 따스한 기운으로 가득 차오르곤 해.
+                </p>
+
+                <div class="letter-paragraph emotional-climax" data-emotion="yellow">
+                    “테라스에는 술을 마시는 작은 대화자들이 있고, 거대한 노란색 가스등이 테라스와 전면, 그리고 보도까지 환하게 밝히고 있지. 심지어 길바닥의 보도블록마저 분홍빛 섞인 보라색 톤을 띤단다. 검은색을 전혀 쓰지 않고 오직 아름다운 푸른색과 보라색, 노란색만으로 밤을 그리는 건 너무나 매혹적인 작업이야.”
+                </div>
+
+                <p class="letter-paragraph">
+                    낮에 밖에서 그림을 그린 뒤 곧바로 밤의 풍경을 캔버스에 옮기는 일은 육체적으로 고되지만, 내 영혼을 강하게 자극한다. 등불 아래에서 밤의 풍경을 직접 캔버스에 담아낼 때, 나는 비로소 자연이 가진 진짜 색을 포착하고 있다는 확신이 든단다.
+                </p>
+
+                <div class="letter-paragraph emotional-climax" data-emotion="blue">
+                    “가스등의 노란빛과 대비되는 저 멀리 깊은 밤하늘을 보렴. 별들이 총총히 박힌 하늘은 그 자체로 짙은 코발트와 청명한 푸른빛으로 소용돌이치고 있어. 어둠 속에서도 빛나는 저 밤하늘의 색채를 너에게도 꼭 보여주고 싶구나.”
+                </div>
+
+                <p class="letter-paragraph">
+                    종종 사람들은 밤을 그저 어둡고 캄캄한 무(無)의 공간으로 보지만, 나에게 밤은 낮보다 훨씬 더 풍부한 색채를 품은 살아있는 세계란다. 이 색채들이 지닌 온기가 지친 네 마음에도 자그마한 위로가 되기를 바란다. 항상 고맙다, 테오야. 너의 형 빈센트가.
+                </p>
+            </div>
+        </div>
+
+        <div class="artworks-side">
+            <div id="light-glare"></div>
+
+            <div class="parallax-viewport">
+                <div class="art-layer layer-bg" data-depth="0.12"></div>
+                <div class="art-layer layer-stars" data-depth="0.25"></div>
+                <div class="art-layer layer-mid-cafe" data-depth="0.5"></div>
+                <div class="art-layer layer-fg-floor" data-depth="0.85"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const viewport = document.querySelector('.parallax-viewport');
+        const layers = document.querySelectorAll('.art-layer');
+        const glare = document.getElementById('light-glare');
+        const canvas = document.getElementById('ink-canvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let inkParticles = [];
+        let currentThemeColor = 'rgba(255, 255, 255, 0.12)';
+
+        class InkDrop {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 4 + 2;
+                this.alpha = 1;
+                this.vx = (Math.random() - 0.5) * 2;
+                this.vy = (Math.random() - 0.5) * 2;
+                this.color = color;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vx *= 0.96;
+                this.vy *= 0.96;
+                this.alpha -= 0.015;
+                if (this.size < 10 && this.alpha > 0.3) this.size += 0.2;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 마우스 무브 통합 관리 (3D 패럴랙스 + 가스등 빛무리 + 잉크 입자)
+        window.addEventListener('mousemove', (e) => {
+            // 1. 빛무리 추적
+            glare.style.left = e.clientX + 'px';
+            glare.style.top = e.clientY + 'px';
+
+            // 2. 기본 마우스 무브 잉크 드롭
+            if (Math.random() > 0.3) {
+                inkParticles.push(new InkDrop(e.clientX, e.clientY, currentThemeColor));
+            }
+
+            // 3. 3D 패럴랙스 깊이 왜곡 계산
+            const x = (window.innerWidth / 2 - e.clientX) / (window.innerWidth / 2);
+            const y = (window.innerHeight / 2 - e.clientY) / (window.innerHeight / 2);
+
+            viewport.style.transform = `rotateY(${-x * 8}deg) rotateX(${y * 8}deg)`;
+
+            layers.forEach(layer => {
+                const depth = layer.getAttribute('data-depth');
+                const moveX = x * (depth * 35);
+                const moveY = y * (depth * 35);
+                layer.style.transform = `translateX(${moveX}px) translateY(${moveY}px) scale(1.08)`;
+            });
+        });
+
+        // 클라이맥스 텍스트 하이라이트 인터랙션
+        const climaxes = document.querySelectorAll('.emotional-climax');
+        climaxes.forEach(item => {
+            item.addEventListener('mouseenter', (e) => {
+                const emotion = item.getAttribute('data-emotion');
+                currentThemeColor = (emotion === 'yellow') ? '#facc15' : '#3b82f6';
+                for (let i = 0; i < 8; i++) {
+                    inkParticles.push(new InkDrop(e.clientX, e.clientY, currentThemeColor));
+                }
+            });
+            item.addEventListener('mouseleave', () => {
+                currentThemeColor = 'rgba(255, 255, 255, 0.12)';
+            });
+        });
+
+        window.addEventListener('mouseleave', () => {
+            viewport.style.transform = `rotateY(0deg) rotateX(0deg)`;
+            layers.forEach(layer => {
+                layer.style.transform = `translateX(0px) translateY(0px) scale(1)`;
+            });
+        });
+
+        function animate() {
+            ctx.fillStyle = 'rgba(3, 7, 18, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < inkParticles.length; i++) {
+                inkParticles[i].update();
+                inkParticles[i].draw();
+                if (inkParticles[i].alpha <= 0) {
+                    inkParticles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>

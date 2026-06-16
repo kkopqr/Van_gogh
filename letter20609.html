@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Starry Correspondence - Premium Roulette Stage</title>
+    
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght=0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030712; 
+            font-family: 'Pretendard', sans-serif;
+            color: #f3f4f6;
+        }
+
+        /* 공간에 깊이감을 더하는 크롬 옐로우의 은은한 오라 백라이트 */
+        .bg-glow {
+            position: absolute;
+            width: 1200px;
+            height: 1200px;
+            background: radial-gradient(circle, rgba(254, 240, 138, 0.03) 0%, rgba(3, 7, 18, 0) 70%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 50px 60px;
+            z-index: 10;
+        }
+
+        /* [MODIFIED] 완전한 최상단 탑 라인으로 정렬을 고정한 성좌 홈 버튼 */
+        .btn-home {
+            position: absolute;
+            top: 50px;
+            left: 60px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            z-index: 100;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .symbol-star {
+            position: relative;
+            width: 14px;
+            height: 14px;
+            background: #fef08a;
+            transform: rotate(45deg);
+            box-shadow: 0 0 12px rgba(254, 240, 138, 0.8);
+            transition: all 0.4s ease;
+        }
+
+        .symbol-star::before {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #fef08a;
+            transform: rotate(45deg);
+        }
+
+        .btn-home:hover {
+            transform: scale(1.2);
+        }
+
+        .btn-home:hover .symbol-star {
+            transform: rotate(135deg);
+            box-shadow: 0 0 20px rgba(254, 240, 138, 1);
+            background: #ffffff;
+        }
+        .btn-home:hover .symbol-star::before {
+            background: #ffffff;
+        }
+
+        /* [MODIFIED] 홈 버튼 아래로 한 줄 내리고, 행간 간격을 좁게 정돈한 헤더 영역 */
+        .header-zone {
+            display: flex;
+            flex-direction: column;
+            gap: 2px; /* 두 텍스트 사이의 행간을 좁게 밀착 조율 */
+            padding-top: 55px; /* 홈 버튼 밑으로 한 줄 내려오도록 상단 패딩 추가 */
+            padding-left: 5px; /* 성좌 버튼과의 가로 오프셋 싱크 정렬 */
+        }
+
+        .header-zone .title-sub {
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            color: #fef08a; 
+            text-shadow: 0 0 10px rgba(254, 240, 138, 0.2);
+            text-transform: uppercase;
+        }
+
+        .header-zone h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            font-weight: 400;
+            letter-spacing: -0.5px;
+            text-transform: lowercase;
+            margin-top: -2px; /* 행간 구조적 보정 */
+        }
+
+        /* 3D 룰렛 메인 무대 */
+        .roulette-stage {
+            position: relative;
+            width: 100%;
+            height: 52%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 2500px; 
+            cursor: grab;
+        }
+
+        .roulette-stage:active {
+            cursor: grabbing;
+        }
+
+        .roulette-wheel {
+            position: relative;
+            width: 320px; 
+            height: 180px; 
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+        }
+
+        /* 16:9 황금 비율의 예리한 카드 플레이트 */
+        .object-plate {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #ffffff; 
+            border-radius: 0; 
+            transform-style: preserve-3d;
+            backface-visibility: visible;
+            box-shadow: 
+                0 30px 60px -15px rgba(0, 0, 0, 0.85),
+                inset 0 0 0 1px rgba(0, 0, 0, 0.08),
+                inset 0 0 0 6px #ffffff;
+            transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s, box-shadow 0.4s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        /* 고흐의 격정적인 붓터치를 시각화한 비정형 아방가르드 심볼 */
+        .vortex-stroke {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: scale(0.35) rotate(0deg); 
+            transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+
+        .vortex-stroke::before,
+        .vortex-stroke::after,
+        .vortex-stroke .stroke-inner {
+            content: '';
+            position: absolute;
+            border: 4px solid var(--gogh-accent, #030712);
+            border-radius: 38% 62% 63% 37% / 41% 44% 56% 59%; 
+            transition: all 0.5s ease;
+        }
+
+        .vortex-stroke::before {
+            width: 120px;
+            height: 120px;
+            transform: rotate(0deg);
+        }
+
+        .vortex-stroke::after {
+            width: 90px;
+            height: 90px;
+            transform: rotate(45deg);
+            border-radius: 50% 40% 60% 50% / 40% 60% 40% 60%;
+        }
+
+        .vortex-stroke .stroke-inner {
+            width: 50px;
+            height: 50px;
+            transform: rotate(90deg);
+            background: var(--gogh-accent, #030712);
+        }
+
+        /* 마우스 호버 시 컬러 스와프 연출 */
+        .object-plate:hover {
+            background: var(--gogh-accent);
+            box-shadow: 
+                0 40px 80px -10px rgba(0, 0, 0, 0.95),
+                0 0 30px rgba(254, 240, 138, 0.15),
+                inset 0 0 0 6px var(--gogh-accent);
+        }
+
+        .object-plate:hover .vortex-stroke {
+            transform: scale(1.6) rotate(180deg);
+        }
+        
+        .object-plate:hover .vortex-stroke::before,
+        .object-plate:hover .vortex-stroke::after {
+            border-color: #ffffff;
+            border-radius: 50%; 
+        }
+
+        .object-plate:hover .vortex-stroke .stroke-inner {
+            background: #ffffff;
+            border-color: #ffffff;
+            transform: scale(1.2);
+        }
+
+        .bottom-zone {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        .hint-text {
+            font-size: 0.75rem;
+            color: #4b5563;
+            letter-spacing: 3px;
+            text-transform: lowercase;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: opacity 0.3s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-glow"></div>
+
+    <div class="container">
+        
+        <div class="btn-home" title="Return to Constellation Map" onclick="window.location.href='main0609.html';">
+            <div class="symbol-star"></div>
+        </div>
+
+        <div class="header-zone">
+            <div class="title-sub">archive of letters to theo</div>
+            <h2>the starry correspondence</h2>
+        </div>
+
+        <div class="roulette-stage" id="stage">
+            <div class="roulette-wheel" id="wheel"></div>
+        </div>
+
+        <div class="bottom-zone">
+            <div class="hint-text" id="hint">drag horizontally or spin mouse wheel to navigate. click to enter the virtual space immediately.</div>
+        </div>
+
+    </div>
+
+    <script>
+        const letterData = [
+            { id: "01", date: "Arles, 1888 — To Theo", text: "“나는 지금 노란색 캔버스에 온 정신을 쏟고 있단다...무”,", color: "#facc15", link: "letter0609.html" }, 
+            { id: "02", date: "Arles, September 1888 — To Theo", text: "“푸른 밤, 카페 테라스의 가스등이 켜지면...”,", color: "#3b82f6", link: "terrace0609.html" }, 
+            { id: "03", date: "Saint-Rémy, 1889 — To Theo", text: "“오늘 아침 창문을 통해 해가 뜨기 전...”,", color: "#1d4ed8", link: "sumflower0609.html" }, 
+            { id: "04", date: "Arles, Autumn 1888 — To Theo", text: "“예술가는 자연의 형태를 그대로 베끼는 자가 아니란다...”,", color: "#facc15", link: "star0609.html" }, 
+            { id: "05", date: "Auvers-sur-Oise, 1890 — To Theo", text: "“캔버스 위에서 색채들이 서로 부딪치며...”,", color: "#3b82f6", link: "test0609.html" }  
+        ];
+
+        const wheel = document.getElementById('wheel');
+        const stage = document.getElementById('stage');
+        const hint = document.getElementById('hint');
+
+        let currentRotation = 0;
+        let isDragging = false;
+        let isMoving = false; // [NEW] 실제로 마우스가 회전 이동을 했는지 체크하는 정밀 트래킹 변수
+        let startX = 0;
+        const radius = 420; 
+        const itemCount = letterData.length;
+        const anglePerItem = 360 / itemCount;
+
+        // 고흐의 소용돌이치며 순환하는 입체 트랙 생성
+        letterData.forEach((data, index) => {
+            const item = document.createElement('div');
+            item.className = 'object-plate';
+            item.style.setProperty('--gogh-accent', data.color);
+            
+            const itemAngle = index * anglePerItem;
+            item.style.transform = `rotateY(${itemAngle}deg) translateZ(${radius}px)`;
+            
+            item.innerHTML = `
+                <div class="vortex-stroke">
+                    <div class="stroke-inner"></div>
+                </div>
+            `;
+
+            // [MODIFIED] 오브젝트 클릭 시 즉시 연결 페이지로 라우팅 수행
+            item.addEventListener('click', (e) => {
+                // 단순 클릭이 아니라 화면을 돌리기 위해 드래그를 한 상태라면 작동하지 않도록 방어막 형성
+                if (!isMoving) {
+                    window.location.href = data.link; 
+                }
+            });
+
+            wheel.appendChild(item);
+        });
+
+        // 드래그 조작 로직 최적화 (단순 탭과 스크롤 드래그를 완전 분리)
+        stage.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            isMoving = false; // 누른 시점에는 움직임 없음
+            startX = e.clientX;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaX = e.clientX - startX;
+            
+            // 마우스 움직임 거리가 누적 4px 이상일 때만 화면 회전 드래그로 판정
+            if (Math.abs(deltaX) > 4) {
+                isMoving = true; 
+            }
+            
+            currentRotation += deltaX * 0.15;
+            wheel.style.transform = `rotateY(${currentRotation}deg)`;
+            startX = e.clientX;
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+            // 미세한 딜레이 후 마우스 이동 상태 해제
+            setTimeout(() => { isMoving = false; }, 80);
+        });
+
+        // 마우스 휠 트래킹 연동
+        stage.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            currentRotation += e.deltaY * 0.2;
+            wheel.style.transform = `rotateY(${currentRotation}deg)`;
+        });
+    </script>
+</body>
+</html>

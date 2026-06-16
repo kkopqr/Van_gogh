@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Starry Correspondence - The Starry Night (Fixed)</title>
+    <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background-color: #020617; font-family: 'Pretendard', sans-serif; color: #f3f4f6; }
+        #canvas-starry { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .page-wrapper { position: relative; width: 100%; height: 100%; display: flex; align-items: center; padding: 0 80px; z-index: 10; pointer-events: none; }
+        .info-side { flex: 1; max-width: 450px; pointer-events: auto; }
+        .info-side .artwork-tag { font-size: 0.85rem; letter-spacing: 3px; color: #3b82f6; text-transform: uppercase; margin-bottom: 15px; }
+        .info-side h1 { font-family: 'Playfair Display', serif; font-size: 3.5rem; font-weight: 600; line-height: 1.2; color: #ffffff; margin-bottom: 30px; }
+        .info-side h1 i { color: #3b82f6; }
+        .info-side p { font-size: 1.05rem; line-height: 1.8; color: #9ca3af; }
+        .nav-header { position: absolute; top: 40px; left: 80px; z-index: 100; pointer-events: auto; }
+        .nav-header a { color: #1e293b; text-decoration: none; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; transition: color 0.3s; }
+        .nav-header a:hover { color: #3b82f6; }
+    </style>
+</head>
+<body>
+    <canvas id="canvas-starry"></canvas>
+    <div class="nav-header"><a href="#">← Back to Constellation</a></div>
+    <div class="page-wrapper">
+        <div class="info-side">
+            <div class="artwork-tag">Masterpiece 03</div>
+            <h1>The Starry<br><i>Night</i></h1>
+            <p>생레미 요양원 창밖으로 본 새벽하늘은 거대한 감정의 소용돌이였습니다. 오른쪽 별무리 영역에서 마우스를 둥글게 원을 그리며 휘저어 보세요. 당신의 궤적과 속도를 따라 밤하늘의 붓터치들이 완전히 요동치기 시작합니다.</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas-starry');
+        const ctx = canvas.getContext('2d');
+        
+        function resize() { 
+            canvas.width = window.innerWidth; 
+            canvas.height = window.innerHeight; 
+        }
+        resize(); 
+        window.addEventListener('resize', resize);
+
+        const brushStrokes = [];
+        // 마우스의 움직임 속도(vx, vy)를 정교하게 트래킹하기 위한 상태 객체
+        const mouse = { x: 0, y: 0, vx: 0, vy: 0, lastX: 0, lastY: 0 };
+
+        class StarryStroke {
+            constructor(cx, cy, radius, angle) {
+                this.cx = cx; 
+                this.cy = cy; 
+                this.radius = radius; 
+                this.angle = angle;
+                // 기본적으로 천천히 흐르는 기본 속도
+                this.baseSpeed = Math.random() * 0.008 + 0.003;
+                this.speed = this.baseSpeed;
+                this.weight = Math.random() * 3.5 + 1.5;
+                
+                // 고흐 고유의 파란색과 노란색 밤하늘 배색 비율 조율
+                const colors = ['#1d4ed8', '#1e40af', '#3b82f6', '#fef08a', '#eab308', '#172554'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                // 현재 붓터치의 실시간 화면 좌표 계산
+                let currentX = this.cx + Math.cos(this.angle) * this.radius;
+                let currentY = this.cy + Math.sin(this.angle) * this.radius;
+
+                // 붓터치와 마우스 사이의 거리 측정
+                let dx = mouse.x - currentX;
+                let dy = mouse.y - currentY;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+                
+                // 마우스가 붓터치 주변(반경 250px)으로 다가왔을 때 인터랙션 발동
+                if (dist < 250) {
+                    // 마우스가 얼마나 '빨리' 움직이고 있는지 절대 속도 계산
+                    let mouseSpeed = Math.sqrt(mouse.vx * mouse.vx + mouse.vy * mouse.vy);
+                    
+                    // 거물이 심어놓은 핵심 공식: 마우스 속도를 회전 속도(speed)에 직접 더해 역동성 폭발
+                    // 가만히 있으면 마우스 속도가 0이 되므로 기본 속도 유지
+                    this.speed += mouseSpeed * 0.0008; 
+                    
+                    // 폭주 방지를 위한 최대 속도 제한(Limiter)
+                    if (this.speed > 0.15) this.speed = 0.15;
+                }
+
+                // 부드러운 감속 메커니즘 (Lerp를 순수 수식으로 대체): 
+                // 폭발했던 속도가 시간이 흐름에 따라 다시 원래의 잔잔한 밤하늘 속도(baseSpeed)로 서서히 내려옴
+                this.speed = this.speed * 0.93 + this.baseSpeed * 0.07;
+                
+                // 최종 계산된 속도로 소용돌이 회전
+                this.angle += this.speed;
+            }
+
+            draw() {
+                // 선의 시작점과 끝점을 부드럽게 이어 거친 유채 붓자국(Stroke) 형성
+                let x1 = this.cx + Math.cos(this.angle) * this.radius;
+                let y1 = this.cy + Math.sin(this.angle) * this.radius;
+                let x2 = this.cx + Math.cos(this.angle + 0.06) * this.radius;
+                let y2 = this.cy + Math.sin(this.angle + 0.06) * this.radius;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = this.weight;
+                ctx.lineCap = 'round';
+                
+                // 가스등과 별빛의 야광 효과를 위한 섀도우 블러 매칭
+                ctx.shadowBlur = 6;
+                ctx.shadowColor = this.color;
+                
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 화면 오른쪽을 중심으로 소용돌이치는 별밤의 동심원 구조 배치
+        const centerX = window.innerWidth * 0.65;
+        const centerY = window.innerHeight * 0.5;
+        
+        // 촘촘한 질감을 위해 반지름 40px부터 350px까지 12px 간격으로 트랙 배치
+        for (let r = 40; r < 350; r += 12) {
+            let count = r * 0.4; // 바깥쪽 트랙일수록 더 많은 붓자국 배치
+            for (let i = 0; i < count; i++) {
+                brushStrokes.push(new StarryStroke(centerX, centerY, r, (Math.PI * 2 / count) * i));
+            }
+        }
+
+        // 실시간 마우스 속도 변화 측정 리스너
+        window.addEventListener('mousemove', (e) => {
+            mouse.vx = e.clientX - mouse.lastX;
+            mouse.vy = e.clientY - mouse.lastY;
+            
+            mouse.x = e.clientX; 
+            mouse.y = e.clientY;
+            
+            mouse.lastX = e.clientX; 
+            mouse.lastY = e.clientY;
+        });
+
+        function animate() {
+            // 잔상이 아련하게 남도록 검은 우주색을 불투명도 0.12로 계속 덮어씌움 (Fluid 느낌 연출)
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.12)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 마우스를 멈췄을 때 속도 값이 관성에 의해 서서히 소멸되도록 조율
+            mouse.vx *= 0.9; 
+            mouse.vy *= 0.9;
+            
+            brushStrokes.forEach(s => { s.update(); s.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
