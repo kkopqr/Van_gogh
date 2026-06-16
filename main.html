@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Starry Correspondence - Master Premium Main</title>
+    
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Playfair+Display:ital,wght@0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #02050d; 
+            font-family: 'Pretendard', sans-serif;
+            color: #f3f4f6;
+            cursor: crosshair; 
+        }
+
+        #brush-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .main-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 60px;
+            pointer-events: none; 
+        }
+
+        .interactive-element {
+            pointer-events: auto; 
+        }
+
+        .center-entrance {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 5;
+            /* 필기체의 꼬리가 잘리지 않도록 안전 영역 배정 */
+            width: 100%;
+            max-width: 900px;
+        }
+
+        /* [MODIFIED] 타이틀을 극적인 아날로그 필기체 톤앤매너로 전면 수정 */
+        .center-entrance h1 {
+            font-family: 'Pinyon Script', cursive;
+            /* 필기체 특유의 얇은 선을 보완하기 위해 폰트 사이즈를 시원하게 확장 */
+            font-size: 8rem; 
+            line-height: 1.1;
+            color: #ffffff;
+            /* 획이 자연스럽게 이어지는 느낌을 위해 자간 밀착 */
+            letter-spacing: 0px; 
+            /* 필기체 획이 더 우아하게 부각되도록 은은한 황금빛 드롭 섀도우 배치 */
+            text-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 30px rgba(254, 240, 138, 0.15);
+            user-select: none;
+            transition: transform 0.1s ease;
+            
+            /* 하단 버튼과의 조형적 밸런스를 위한 여백 조정 */
+            margin-bottom: 35px; 
+        }
+
+        /* 핵심 키워드인 'Correspondence(서신)'에 고흐의 시그니처 옐로우 투톤 배치 */
+        .center-entrance h1 span {
+            color: #fef08a;
+            font-family: 'Pinyon Script', cursive;
+            display: block;
+            /* 줄바꿈 시 서체가 겹치지 않도록 미세 감도 조절 */
+            margin-top: -10px; 
+        }
+
+        .enter-btn {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 18px 50px;
+            border-radius: 40px;
+            color: #ffffff;
+            font-size: 0.85rem;
+            letter-spacing: 3px;
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            /* 정갈한 버튼 서체로 필기체와 대비감 형성 */
+            font-family: 'Pretendard', sans-serif;
+            font-weight: 500;
+        }
+
+        .enter-btn:hover {
+            background: #fef08a;
+            border-color: #fef08a;
+            color: #02050d;
+            box-shadow: 0 15px 35px rgba(254, 240, 138, 0.4);
+            transform: translateY(-4px) scale(1.02);
+        }
+
+        header .brand-logo {
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            color: #4b5563;
+            text-transform: uppercase;
+        }
+
+        footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            color: #374151;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="brush-canvas"></canvas>
+
+    <div class="main-container">
+        <header class="interactive-element">
+            <div class="brand-logo">Van Gogh Archive Project</div>
+        </header>
+
+        <div class="center-entrance">
+            <h1 id="main-title">The Starry <span>Correspondence</span></h1>
+            <a href="letter20609.html" class="enter-btn interactive-element">Click to Start</a>
+        </div>
+
+        <footer>
+            <div>© 15th-Yr Master Design</div>
+            <div>화면을 클릭하여 별가루를 터뜨려보세요</div>
+        </footer>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('brush-canvas');
+        const ctx = canvas.getContext('2d');
+        const mainTitle = document.getElementById('main-title');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let particles = [];
+        const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, active: false };
+
+        class GoghParticle {
+            constructor(x, y, isExplosion = false) {
+                this.x = x;
+                this.y = y;
+                this.isExplosion = isExplosion;
+                
+                this.size = isExplosion ? Math.random() * 4 + 1 : Math.random() * 20 + 8;
+                this.alpha = 1;
+                this.fadeSpeed = isExplosion ? Math.random() * 0.01 + 0.008 : 0.012;
+
+                if (isExplosion) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 8 + 3;
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed;
+                } else {
+                    this.vx = (Math.random() - 0.5) * 2;
+                    this.vy = (Math.random() - 0.5) * 2;
+                }
+
+                const colors = ['#fef08a', '#facc15', '#eab308', '#3b82f6', '#60a5fa', '#1d4ed8'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                if (!this.isExplosion && mouse.active) {
+                    const dx = mouse.x - this.x;
+                    const dy = mouse.y - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 300) {
+                        this.vx += (dx / dist) * 0.15;
+                        this.vy += (dy / dist) * 0.15;
+                    }
+                }
+
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                this.vx *= 0.96;
+                this.vy *= 0.96;
+
+                this.alpha -= this.fadeSpeed;
+                if (this.size > 0.1) this.size -= 0.05;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                
+                ctx.shadowBlur = this.isExplosion ? 8 : 20;
+                ctx.shadowColor = this.color;
+                
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.active = true;
+
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            const tiltX = (mouse.x - cx) * 0.03;
+            const tiltY = (mouse.y - cy) * 0.03;
+            mainTitle.style.transform = `translate(${tiltX}px, ${tiltY}px)`;
+
+            for (let i = 0; i < 2; i++) {
+                particles.push(new GoghParticle(mouse.x, mouse.y, false));
+            }
+        });
+
+        window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+        window.addEventListener('click', (e) => {
+            const particleCount = 80;
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new GoghParticle(e.clientX, e.clientY, true));
+            }
+        });
+
+        function animate() {
+            ctx.fillStyle = 'rgba(2, 5, 13, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+
+                if (particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                    i--;
+                }
+            }
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
